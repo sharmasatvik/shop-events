@@ -29,7 +29,7 @@ public class Order {
     /**
      * Reason for rejecting the order.
      */
-    private String rejectReason;
+    private String rejectionReason;
 
     /**
      * The SKU identifier.
@@ -100,7 +100,7 @@ public class Order {
     public void reject(final String reason) {
         requirePending();
 
-        this.rejectReason = reason;
+        this.rejectionReason = reason;
         this.status = OrderStatus.REJECTED;
         this.updatedAt = Instant.now();
     }
@@ -141,8 +141,8 @@ public class Order {
         return quantity;
     }
 
-    public String getRejectReason() {
-        return rejectReason;
+    public String getRejectionReason() {
+        return rejectionReason;
     }
 
     public OrderStatus getStatus() {

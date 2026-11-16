@@ -31,7 +31,7 @@ public record OrderResponse(UUID id
                 , o.getCustomerId()
                 , o.getSku()
                 , o.getQuantity()
-                , o.getRejectReason()
+                , o.getRejectionReason()
                 , o.getStatus()
                 , o.getCreatedAt()
                 , o.getUpdatedAt());
