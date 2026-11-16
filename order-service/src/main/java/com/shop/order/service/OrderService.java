@@ -120,7 +120,7 @@ public class OrderService {
      * @param event The stock rejection event.
      */
     @Transactional
-    public void handleOrderRejected(final OrderRejected event) {
+    public void handleStockRejected(final StockRejected event) {
         if (!processedEvents.markProcessed(event.eventId())) {
             log.info("Duplicate stock rejected for event: [{}], skipping.", event.eventId());
 
