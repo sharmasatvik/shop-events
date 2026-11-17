@@ -27,6 +27,7 @@
         <module>inventory-service</module>
         <module>order-service</module>
         <module>outbox</module>
+        <module>kafka-support</module>
     </modules>
 
     <dependencyManagement>
@@ -39,6 +40,11 @@
             <dependency>
                 <groupId>com.shop</groupId>
                 <artifactId>outbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.shop</groupId>
+                <artifactId>kafka-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
