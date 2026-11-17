@@ -113,10 +113,13 @@ services:
       DB_HOST: postgres
       KAFKA_BOOTSTRAP: kafka:9092
       JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+      REDIS_HOST: redis
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     deploy:
       resources:

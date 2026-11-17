@@ -10,6 +10,13 @@ spring:
     username: ${DB_USER:shop}
     password: ${DB_PASSWORD:shop}
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      timeout: 500ms
+      connect-timeout: 500ms
+
   jpa:
     hibernate:
       ddl-auto: validate      # Flyway owns the schema; Hibernate only checks the entities match it
@@ -33,6 +40,11 @@ spring:
 outbox:
   poll-interval-ms: 500
   batch-size: 100
+
+rate-limit:
+  place-order:
+    max-requests: 5
+    window-seconds: 60
 
 management:
   endpoints:

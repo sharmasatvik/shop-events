@@ -1,14 +1,15 @@
 package com.shop.order.service;
 
 import com.shop.events.*;
+import com.shop.order.config.RedisCacheConfig;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderRepository;
 import com.shop.order.dto.OrderResponse;
 import com.shop.order.dto.PlaceOrderRequest;
 import com.shop.outbox.OutboxWriter;
 import com.shop.outbox.ProcessedEvents;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +24,10 @@ import static com.shop.events.EventTypes.ORDER_REJECTED;
 /**
  * Service to perform business actions on {@link Order}.
  */
+@Slf4j
 @Service
 public class OrderService {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
     private final OrderRepository orders;
 
     private final OutboxWriter outbox;
@@ -67,8 +68,13 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
+    @Cacheable(cacheNames = RedisCacheConfig.ORDERS, key = "#id"
+            , unless = "#result.status == T(com.shop.order.domain.OrderStatus).PENDING")
     @Transactional(readOnly = true)
     public OrderResponse getOrder(final UUID id) {
+
+        log.info("Cache miss: loading order {} from database", id);
+
         return orders.findById(id)
                      .map(OrderResponse::from)
                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order " + id + " not found"));
