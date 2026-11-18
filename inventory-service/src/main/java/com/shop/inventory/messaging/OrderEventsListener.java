@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shop.events.EventHeaders;
 import com.shop.events.EventTypes;
 import com.shop.events.OrderPlaced;
-import com.shop.events.Topics;
 import com.shop.inventory.stock.service.InventoryService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -13,6 +12,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+
+import static com.shop.events.Topics.ORDER_EVENTS;
 
 /**
  * Thin adapter: Kafka record in -> domain call out. No business logic here, so
@@ -44,7 +45,7 @@ public class OrderEventsListener {
      * @throws JsonProcessingException If any issue is encountered while
      *                                 processing the object conversion.
      */
-    @KafkaListener(topics = Topics.ORDER_EVENTS, concurrency = "3")
+    @KafkaListener(topics = ORDER_EVENTS, concurrency = "3")
     public void onOrderEvent(final ConsumerRecord<String, String> record)
             throws JsonProcessingException {
         final var eventType = header(record);

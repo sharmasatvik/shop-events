@@ -1,7 +1,6 @@
 package com.shop.order.service;
 
 import com.shop.events.*;
-import com.shop.order.config.RedisCacheConfig;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderRepository;
 import com.shop.order.dto.OrderResponse;
@@ -10,7 +9,6 @@ import com.shop.outbox.OutboxWriter;
 import com.shop.outbox.ProcessedEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +18,9 @@ import java.util.UUID;
 
 import static com.shop.events.EventTypes.ORDER_CONFIRMED;
 import static com.shop.events.EventTypes.ORDER_REJECTED;
+import static com.shop.events.Topics.ORDER_EVENTS;
+import static com.shop.order.config.RedisCacheConfig.ORDERS;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 /**
  * Service to perform business actions on {@link Order}.
@@ -60,7 +61,7 @@ public class OrderService {
                 , Instant.now());
 
         outbox.write(event.eventId()
-                , Topics.ORDER_EVENTS
+                , ORDER_EVENTS
                 , order.getId()
                 , EventTypes.ORDER_PLACED
                 , event);
@@ -68,7 +69,7 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    @Cacheable(cacheNames = RedisCacheConfig.ORDERS, key = "#id"
+    @Cacheable(cacheNames = ORDERS, key = "#id"
             , unless = "#result.status == T(com.shop.order.domain.OrderStatus).PENDING")
     @Transactional(readOnly = true)
     public OrderResponse getOrder(final UUID id) {
@@ -77,7 +78,7 @@ public class OrderService {
 
         return orders.findById(id)
                      .map(OrderResponse::from)
-                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order " + id + " not found"));
+                     .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Order " + id + " not found"));
     }
 
     /**
@@ -112,7 +113,7 @@ public class OrderService {
                 , Instant.now());
 
         outbox.write(confirmed.eventId()
-                , Topics.ORDER_EVENTS
+                , ORDER_EVENTS
                 , order.getId()
                 , ORDER_CONFIRMED
                 , confirmed);
@@ -148,7 +149,7 @@ public class OrderService {
                 , Instant.now());
 
         outbox.write(rejected.eventId()
-                , Topics.ORDER_EVENTS
+                , ORDER_EVENTS
                 , order.getId()
                 , ORDER_REJECTED
                 , rejected);
