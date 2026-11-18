@@ -66,6 +66,10 @@
             <version>1.0.0</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <groupId>com.shop</groupId>
+            <artifactId>kafka-support</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

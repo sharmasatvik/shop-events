@@ -76,6 +76,10 @@
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>com.shop</groupId>
+            <artifactId>kafka-support</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

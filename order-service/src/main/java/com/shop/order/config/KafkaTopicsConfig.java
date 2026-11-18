@@ -1,6 +1,7 @@
 package com.shop.order.config;
 
 import com.shop.events.Topics;
+import com.shop.kafka.DeadLetterTopics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +26,14 @@ public class KafkaTopicsConfig {
     @Bean
     NewTopic inventoryEventsTopic() {
         return TopicBuilder.name(Topics.INVENTORY_EVENTS)
+                           .partitions(3)
+                           .replicas(1)
+                           .build();
+    }
+
+    @Bean
+    NewTopic inventoryEventsDeadLetterTopic() {
+        return TopicBuilder.name(DeadLetterTopics.of(Topics.INVENTORY_EVENTS, "order-service"))
                            .partitions(3)
                            .replicas(1)
                            .build();
