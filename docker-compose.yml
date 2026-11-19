@@ -101,6 +101,28 @@ services:
         limits:
           memory: 512m
 
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: shop-notification-service
+    profiles: [ "apps" ]
+    ports:
+      - "8083:8083"
+    environment:
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP: kafka:9092
+      JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+    depends_on:
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
   order-service:
     build:
       context: .
