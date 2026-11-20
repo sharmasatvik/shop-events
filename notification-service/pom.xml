@@ -59,7 +59,7 @@
     </dependencies>
 
     <build>
-        <finalName>inventory-service</finalName>
+        <finalName>notification-service</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
