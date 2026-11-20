@@ -1,22 +1,49 @@
-# Infrastructure for shop-events. Start with: docker compose up -d
-# (Stop infra-lab first: both use ports 6379, 9094 and 8090.)
+# Infrastructure:   docker compose up -d
+# Everything:       docker compose --profile apps up -d --build
+
+# ---------- Shared building blocks (Compose ignores top-level keys starting with x-) ----------
+
+x-app: &app
+  profiles: [ "apps" ]
+  restart: unless-stopped          # restart after a crash; not after you stop it on purpose
+  stop_grace_period: 30s           # time for Spring's graceful shutdown before Docker force-kills
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"              # without this, container logs grow until the disk is full
+      max-file: "3"
+  deploy:
+    resources:
+      limits:
+        memory: 512m
+
+x-common-env: &common-env
+  KAFKA_BOOTSTRAP: kafka:9092
+  JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_USER: ${POSTGRES_USER}
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
 
 services:
+
+  # ---------- Infrastructure ----------
 
   postgres:
     image: postgres:17-alpine
     container_name: shop-postgres
     environment:
-      POSTGRES_USER: shop
-      POSTGRES_PASSWORD: shop
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: shop
     ports:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro   # creates the orders + inventory DBs
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U shop" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -70,71 +97,20 @@ services:
       kafka:
         condition: service_healthy
 
-  adminer:
-    image: adminer:latest
-    container_name: shop-adminer
-    ports:
-      - "8091:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  inventory-service:
-    build:
-      context: .
-      dockerfile: inventory-service/Dockerfile
-    container_name: shop-inventory-service
-    profiles: [ "apps" ]
-    ports:
-      - "8082:8082"
-    environment:
-      DB_HOST: postgres
-      KAFKA_BOOTSTRAP: kafka:9092
-      JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          memory: 512m
-
-  notification-service:
-    build:
-      context: .
-      dockerfile: notification-service/Dockerfile
-    container_name: shop-notification-service
-    profiles: [ "apps" ]
-    ports:
-      - "8083:8083"
-    environment:
-      REDIS_HOST: redis
-      KAFKA_BOOTSTRAP: kafka:9092
-      JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-    depends_on:
-      redis:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          memory: 512m
+  # ---------- Applications ----------
 
   order-service:
+    <<: *app
+    container_name: shop-order-service
     build:
       context: .
-      dockerfile: order-service/Dockerfile
-    container_name: shop-order-service
-    profiles: [ "apps" ]
+      args:
+        SERVICE: order-service
+        PORT: 8081
     ports:
       - "8081:8081"
     environment:
-      DB_HOST: postgres
-      KAFKA_BOOTSTRAP: kafka:9092
-      JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+      <<: [ *common-env, *db-env ]
       REDIS_HOST: redis
     depends_on:
       postgres:
@@ -143,10 +119,42 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          memory: 512m
+
+  inventory-service:
+    <<: *app
+    container_name: shop-inventory-service
+    build:
+      context: .
+      args:
+        SERVICE: inventory-service
+        PORT: 8082
+    ports:
+      - "8082:8082"
+    environment:
+      <<: [ *common-env, *db-env ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  notification-service:
+    <<: *app
+    # No container_name and no host port: this service is scaled to several replicas,
+    # and two containers can't share one name or one host port.
+    build:
+      context: .
+      args:
+        SERVICE: notification-service
+        PORT: 8083
+    environment:
+      <<: *common-env
+      REDIS_HOST: redis
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres-data:
