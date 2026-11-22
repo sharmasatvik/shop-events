@@ -42,6 +42,8 @@ public class InventoryService {
         if (!processedEvents.markProcessed(order.eventId())) {
             log.info("Duplicate order placed [{}] for order [{}]: already handled, skipping",
                     order.eventId(), order.orderId());
+
+            return;
         }
 
         final boolean reserved = stockRepository.tryReserve(order.sku(), order.quantity()) == 1;
@@ -61,12 +63,12 @@ public class InventoryService {
 
             log.info("Stock reserved [{}] for sku [{}] with order id: [{}]"
                     , order.quantity()
-                    , order.orderId()
-                    , order.sku());
+                    , order.sku()
+                    , order.orderId());
         } else {
             final var reason = stockRepository.findById(order.sku())
-                                              .map(stock -> "Only [" + stock.getAvailable() + "] quantity available")
-                                              .orElse("Unknown sku [" + order.sku() + "]");
+                    .map(stock -> "Only [" + stock.getAvailable() + "] quantity available")
+                    .orElse("Unknown sku [" + order.sku() + "]");
 
             final var event = new StockRejected(UUID.randomUUID()
                     , order.orderId()
@@ -81,7 +83,9 @@ public class InventoryService {
                     , EventTypes.STOCK_REJECTED
                     , event);
 
-            log.info("Rejected order [{}]: [{}]", order.orderId(), order.sku());
+            log.info("Rejected order [{}]: [{}], reason: [{}]", order.orderId()
+                    , order.sku()
+                    , reason);
         }
     }
 }

@@ -37,10 +37,10 @@ public class ProcessedEvents {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean markProcessed(UUID eventId) {
         int inserted = jdbc.update("""
-                INSERT INTO processed_events (event_id, processed_at)
-                VALUES (?, now())
-                ON CONFLICT (event_id) DO NOTHING
-                """, eventId);
+            INSERT INTO processed_events (event_id, processed_at)
+            VALUES (?, now())
+            ON CONFLICT (event_id) DO NOTHING
+            """, eventId);
 
         return inserted == 1;
     }
