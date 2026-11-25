@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service
+  namespace: shop
+  labels:
+    app: inventory-service
+  annotations:
+    kubernetes.io/change-cause: "0.1.0: first release on Kubernetes"
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1            # may start 1 extra pod during an update
+      maxUnavailable: 0      # never go below the desired count of ready pods
+  revisionHistoryLimit: 5    # keep the last 5 versions available for rollback
+  selector:
+    matchLabels:
+      app: inventory-service          # which pods this Deployment owns
+  template: # the blueprint for each pod
+    metadata:
+      labels:
+        app: inventory-service        # must match the selector above
+    spec:
+      terminationGracePeriodSeconds: 30   # like stop_grace_period in compose
+      containers:
+        - name: inventory-service
+          image: shop/inventory-service:0.1.0
+          imagePullPolicy: IfNotPresent   # use the local image; don't try a registry
+          ports:
+            - name: http
+              containerPort: 8082
+          envFrom: # every key becomes an environment variable
+            - configMapRef:
+                name: shop-common
+            - secretRef:
+                name: shop-db
+          resources:
+            requests: # what the scheduler reserves for this pod
+              cpu: 250m                   # a quarter of a CPU core
+              memory: 384Mi
+            limits:
+              memory: 512Mi               # the pod is killed (OOMKilled) above this
+          startupProbe: # give Spring time to boot before the other probes start
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30          # up to 150s to start
+          livenessProbe: # failing = stuck: Kubernetes restarts the container
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe: # failing = not ready: no traffic, but no restart
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop: # on shutdown, wait 5s so traffic stops arriving first
+              sleep:
+                seconds: 5

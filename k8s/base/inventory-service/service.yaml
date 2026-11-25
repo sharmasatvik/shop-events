@@ -1,0 +1,14 @@
+# A stable name and IP in front of the pods. Other pods call http://inventory-service.shop
+# (or http://inventory-service from inside the same namespace).
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+  namespace: shop
+spec:
+  selector:
+    app: inventory-service      # sends traffic to pods carrying this label
+  ports:
+    - name: http
+      port: 80                  # the port callers use
+      targetPort: http          # the container's named port (8082)

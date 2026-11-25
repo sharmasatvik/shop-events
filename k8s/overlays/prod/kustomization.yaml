@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: shop
+
+resources:
+  - ../../base
+
+# Images from the registry CI pushes to, pinned to a commit SHA: you always know what's running.
+images:
+  - name: shop/order-service
+    newName: ghcr.io/sharmasatvik/shop-order-service
+    newTag: 1ee26c7
+  - name: shop/inventory-service
+    newName: ghcr.io/sharmasatvik/shop-inventory-service
+    newTag: 1ee26c7
+  - name: shop/notification-service
+    newName: ghcr.io/sharmasatvik/shop-notification-service
+    newTag: 1ee26c7
+
+replicas:
+  - name: inventory-service
+    count: 3
+
+# Managed services instead of Compose. These endpoints are illustrative examples.
+configMapGenerator:
+  - name: shop-common
+    literals:
+      - DB_HOST=shop-db.abc123.ap-south-1.rds.amazonaws.com
+      - REDIS_HOST=shop-cache.abc123.aps1.cache.amazonaws.com
+      - KAFKA_BOOTSTRAP=b-1.shop-kafka.abc123.kafka.ap-south-1.amazonaws.com:9092
+      - JAVA_OPTS=-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError
+
+# No secretGenerator: in production, the shop-db Secret is created by the platform
+# (External Secrets Operator syncing from AWS Secrets Manager), never from a file.
+
+patches:
+  - path: patches/order-service-resources.yaml
+  - path: patches/order-service-hpa.yaml

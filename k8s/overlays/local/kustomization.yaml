@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: shop
+
+resources:
+  - ../../base
+
+# The release: which version of each service runs here. Shipping = changing a tag.
+images:
+  - name: shop/order-service
+    newTag: 0.1.0
+  - name: shop/inventory-service
+    newTag: 0.2.0
+  - name: shop/notification-service
+    newTag: 0.1.0
+
+# A laptop can't spare 3 JVMs for notifications.
+replicas:
+  - name: notification-service
+    count: 1
+
+# Where this environment's infrastructure lives: Docker Compose on the same machine.
+configMapGenerator:
+  - name: shop-common
+    literals:
+      - DB_HOST=host.docker.internal
+      - REDIS_HOST=host.docker.internal
+      - KAFKA_BOOTSTRAP=host.docker.internal:9095
+      - JAVA_OPTS=-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError
+
+# Local credentials only, read from a gitignored file.
+secretGenerator:
+  - name: shop-db
+    envs:
+      - db-secret.env
